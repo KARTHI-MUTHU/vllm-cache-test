@@ -9,7 +9,7 @@ if __name__ == "__main__":
     show("versions", vllm.__version__, torch.__version__, transformers.__version__, platform.python_version(), torch.cuda.get_device_name())
     here = os.path.dirname(os.path.abspath(__file__))
     for f in ("engine_test.py", "../src/stack.py", "../src/corpus.py"): show("file", f, hashlib.sha256(open(os.path.join(here, f), "rb").read()).hexdigest()[:16])
-    llm = LLM(sys.argv[1] if len(sys.argv) > 1 else "Qwen/Qwen2.5-7B-Instruct", max_model_len=8192, num_gpu_blocks_override=1499, enable_prefix_caching=True, enforce_eager=True,
+    llm = LLM(sys.argv[1] if len(sys.argv) > 1 else "Qwen/Qwen2.5-7B-Instruct", max_model_len=8192, num_gpu_blocks_override=1499, block_size=T.BLOCK, enable_prefix_caching=True, enforce_eager=True,
               gpu_memory_utilization=float(os.environ.get("GPU_MEMORY", "0.25")), async_scheduling=False, disable_log_stats=False, max_num_seqs=16, seed=0)
     E, X = T.Engine(llm), T.Text(llm.get_tokenizer()); c = llm.llm_engine.vllm_config.cache_config
     show("classes", type(E.core), type(E.sched), type(E.pool)); show("blocks", E.N, "block_size", c.block_size, "hash_block_size", getattr(c, "hash_block_size", None), "caching", c.enable_prefix_caching)

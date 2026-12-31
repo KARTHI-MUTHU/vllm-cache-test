@@ -268,11 +268,12 @@ def main(a, llm=None, tok=None):
     if llm is None:
         from vllm import LLM
         old = torch.cuda.get_device_capability()[0] < 8
-        llm = LLM(a.model, dtype="half" if old else "auto", max_model_len=8192, num_gpu_blocks_override=a.blocks, enable_prefix_caching=True,
+        llm = LLM(a.model, dtype="half" if old else "auto", max_model_len=8192, num_gpu_blocks_override=a.blocks, block_size=BLOCK, enable_prefix_caching=True,      # 0.36.0 takes 64 tokens if not told
                   gpu_memory_utilization=float(os.environ.get("GPU_MEMORY", "0.8")), enforce_eager=True, async_scheduling=bool(a.run_async), disable_log_stats=False, max_num_seqs=16, seed=0)
         tok = llm.get_tokenizer()
     E, T = Engine(llm), Text(tok); assert E.N == a.blocks, (E.N, a.blocks)
-    info = dict(vllm=vllm.__version__, torch=torch.__version__, python=platform.python_version(), model=a.model, blocks=a.blocks, trials=a.trials,
+    size = llm.llm_engine.vllm_config.cache_config.block_size; assert size == BLOCK, f"the engine uses blocks of {size} tokens, the test needs {BLOCK}"
+    info = dict(vllm=vllm.__version__, torch=torch.__version__, python=platform.python_version(), model=a.model, blocks=a.blocks, block_tokens=size, trials=a.trials,
         gpu=torch.cuda.get_device_name() if torch.cuda.is_available() else "none", cuda=torch.version.cuda, numpy=np.__version__,
         async_scheduling=str(getattr(llm.llm_engine.vllm_config.scheduler_config, "async_scheduling", None)), notes=len(T.notes),
         model_commit=str(getattr(llm.llm_engine.vllm_config.model_config.hf_config, "_commit_hash", None)), seeds=f"{SEED0}+0..{a.trials - 1}", errors=[])

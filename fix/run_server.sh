@@ -16,7 +16,7 @@ uv pip freeze --python "$PY" > "$O/packages.txt" 2>/dev/null
 "$PY" -c "from huggingface_hub import model_info; print('$MODEL', model_info('$MODEL').sha)" | tee "$O/model.txt"
 run() { echo "== $1: $(date +%H:%M)"; (cd gpu_test && "$PY" engine_test.py --model "$MODEL" "${@:2}" 2>&1) | sed -u "s#$W#<work>#g" | tee "$O/$1.log" | grep --line-buffered -E '^\{|^finished|Error' | cut -c1-160; }
 run smoke --blocks 1499 --trials 1 --modes serial,reset --out "$O/smoke"
-if grep '^finished' "$O/smoke.log" | grep -q '"errors": \[\]'; then
+if grep '^finished' "$O/smoke.log" | grep -q '"errors": \[\]' && ! grep -qE 'content_error|"derived_keys": 0' "$O/smoke.log"; then
   run run_1499 --blocks 1499 --trials 30 --minutes 120 --out "$O"
   run run_2999 --blocks 2999 --trials 30 --minutes 180 --out "$O"
   run run_async --blocks 1499 --trials 30 --minutes 120 --run-async 1 --out "$O/async"
